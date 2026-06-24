@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Unit Converter</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style type="text/tailwindcss">
+        @theme {
+            --font-sans: 'Inter', sans-serif;
+            --color-primary: #6366f1;
+            --color-primary-hover: #4f46e5;
+            --color-secondary: #8b5cf6;
+        }
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Smooth transitions for all interactive elements */
+        .transition-all-smooth {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        /* Custom scrollbar for dropdowns */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: rgba(99, 102, 241, 0.3);
+            border-radius: 20px;
+        }
+        
+        /* Dark mode styles */
+        .dark {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+        }
+        .dark .card {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+        .dark .input-field {
+            background: rgba(15, 23, 42, 0.6);
+            border-color: rgba(99, 102, 241, 0.3);
+            color: #f1f5f9;
+        }
+        .dark .dropdown-menu {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+        .dark .text-primary-dark {
+            color: #f1f5f9;
+        }
+        .dark .text-secondary-dark {
+            color: #cbd5e1;
+        }
+        .dark .history-item {
+            background: rgba(15, 23, 42, 0.6);
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+        .dark .category-btn.active {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        }
+        .dark .category-btn:hover:not(.active) {
+            background: rgba(99, 102, 241, 0.2);
+        }
+        
+        /* Light mode styles */
+        body:not(.dark) {
+            background: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 50%, #f8fafc 100%);
+        }
+        body:not(.dark) .card {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+        body:not(.dark) .input-field {
+            background: rgba(255, 255, 255, 0.8);
+            border-color: rgba(99, 102, 241, 0.3);
+            color: #1e293b;
+        }
+        body:not(.dark) .dropdown-menu {
+            background: rgba(255, 255, 255, 0.98);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+        body:not(.dark) .text-primary-dark {
+            color: #1e293b;
+        }
+        body:not(.dark) .text-secondary-dark {
+            color: #64748b;
+        }
+        body:not(.dark) .history-item {
+            background: rgba(255, 255, 255, 0.6);
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+        body:not(.dark) .category-btn.active {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+        }
+        body:not(.dark) .category-btn:hover:not(.active) {
+            background: rgba(99, 102, 241, 0.1);
+        }
+        
+        /* Swap animation */
+        @keyframes swapRotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(180deg); }
+        }
+        .swap-animating {
+            animation: swapRotate 0.3s ease-in-out;
+        }
+        
+        /* Result update animation */
+        @keyframes resultUpdate {
+            0% { opacity: 0.5; transform: translateY(-5px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .result-updating {
+            animation: resultUpdate 0.3s ease-out;
+        }
+        
+        /* Dropdown animation */
+        @keyframes dropdownSlide {
+            0% { opacity: 0; transform: translateY(-10px) scale(0.95); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .dropdown-enter {
+            animation: dropdownSlide 0.2s ease-out;
+        }
+        
+        /* Toast notification */
+        @keyframes toastSlide {
+            0% { transform: translateX(100%); opacity: 0; }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: toastSlide 0.3s ease-out;
+        }
+        
+        /* Glassmorphism effect */
+        .glass {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        
+        /* Hide number input arrows */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-6 lg:p-8">
+    <!-- Main Container -->
+    <div class="max-w-5xl mx-auto">
+        <!-- Header -->
+        <header class="flex justify-between items-center mb-8">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                    <i data-lucide="rotate-3d" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-primary-dark">Unit Converter</h1>
+                    <p class="text-sm text-secondary-dark">Modern & Advanced</p>
+                </div>
+            </div>
+            <button id="themeToggle" class="p-3 rounded-xl transition-all-smooth hover:scale-105 glass border border-white/10 dark:border-white/5" aria-label="Toggle theme">
+                <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-yellow-400"></i>
+                <i data-lucide="moon" class="w-5 h-5 block dark:hidden text-slate-600"></i>
+            </button>
+        </header>
+
+        <!-- Main Card -->
+        <div class="card glass rounded-3xl shadow-2xl border p-6 sm:p-8 mb-6 transition-all-smooth">
+            <!-- Category Selector -->
+            <div class="mb-8">
+                <label class="block text-sm font-medium text-secondary-dark mb-3">Select Category</label>
+                <div id="categoryGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3">
+                    <!-- Categories will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Conversion Area -->
+            <div class="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-4 lg:gap-6 items-start">
+                <!-- From Section -->
+                <div class="space-y-3">
+                    <label class="block text-sm font-medium text-secondary-dark">From</label>
+                    <input type="number" id="inputValue" placeholder="Enter value" class="input-field w-full px-4 py-3 rounded-xl border-2 focus:border-indigo-500 focus:outline-none transition-all-smooth text-lg font-semibold" step="any">
+                    <div class="relative">
+                        <button id="fromUnitBtn" class="input-field w-full px-4 py-3 rounded-xl border-2 text-left flex justify-between items-center transition-all-smooth hover:border-indigo-400">
+                            <span id="fromUnitText">Select unit</span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-indigo-500"></i>
+                        </button>
+                        <div id="fromDropdown" class="dropdown-menu hidden absolute top-full left-0 right-0 mt-2 rounded-xl border-2 shadow-xl z-20 max-h-64 overflow-hidden">
+                            <div class="p-2 border-b border-indigo-500/20">
+                                <input type="text" id="fromSearch" placeholder="Search units..." class="w-full px-3 py-2 rounded-lg bg-transparent border border-indigo-500/30 focus:border-indigo-500 focus:outline-none text-sm">
+                            </div>
+                            <div id="fromUnitList" class="overflow-y-auto max-h-48 custom-scrollbar p-1">
+                                <!-- Units populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Swap Button -->
+                <div class="flex lg:flex-col justify-center items-center lg:pt-8">
+                    <button id="swapBtn" class="p-3 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/50 hover:scale-110 transition-all-smooth" aria-label="Swap units">
+                        <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- To Section -->
+                <div class="space-y-3">
+                    <label class="block text-sm font-medium text-secondary-dark">To</label>
+                    <div class="relative">
+                        <div id="resultDisplay" class="input-field w-full px-4 py-3 rounded-xl border-2 text-lg font-semibold flex items-center min-h-[54px]">
+                            <span id="resultValue" class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-violet-500">—</span>
+                        </div>
+                        <button id="copyBtn" class="absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-indigo-500/10 text-indigo-500 transition-all-smooth opacity-50 hover:opacity-100" aria-label="Copy result">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="relative">
+                        <button id="toUnitBtn" class="input-field w-full px-4 py-3 rounded-xl border-2 text-left flex justify-between items-center transition-all-smooth hover:border-indigo-400">
+                            <span id="toUnitText">Select unit</span>
+                            <i data-lucide="chevron-down" class="w-5 h-5 text-indigo-500"></i>
+                        </button>
+                        <div id="toDropdown" class="dropdown-menu hidden absolute top-full left-0 right-0 mt-2 rounded-xl border-2 shadow-xl z-20 max-h-64 overflow-hidden">
+                            <div class="p-2 border-b border-indigo-500/20">
+                                <input type="text" id="toSearch" placeholder="Search units..." class="w-full px-3 py-2 rounded-lg bg-transparent border border-indigo-500/30 focus:border-indigo-500 focus:outline-none text-sm">
+                            </div>
+                            <div id="toUnitList" class="overflow-y-auto max-h-48 custom-scrollbar p-1">
+                                <!-- Units populated by JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formula Display -->
+            <div id="formulaDisplay" class="mt-6 p-4 rounded-xl bg-indigo-500/5 border border-indigo-500/20 hidden">
+                <div class="flex items-center gap-2 text-sm text-secondary-dark">
+                    <i data-lucide="function-square" class="w-4 h-4 text-indigo-500"></i>
+                    <span id="formulaText" class="font-medium"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Section -->
+        <div class="card glass rounded-3xl shadow-xl border p-6 transition-all-smooth">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-primary-dark flex items-center gap-2">
+                    <i data-lucide="history" class="w-5 h-5 text-indigo-500"></i>
+                    Recent Conversions
+                </h2>
+                <span class="text-xs text-secondary-dark bg-indigo-500/10 px-2 py-1 rounded-full">Last 5</span>
+            </div>
+            <div id="historyList" class="space-y-2">
+                <p class="text-secondary-dark text-sm text-center py-4">No conversions yet</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 px-4 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-xl transform translate-x-full opacity-0 transition-all-smooth z-50 flex items-center gap-2">
+        <i data-lucide="check-circle" class="w-5 h-5"></i>
+        <span id="toastMessage">Copied to clipboard!</span>
+    </div>
+
+    <script>
+        /* ============================================
+           DATA & CONFIGURATION
+           ============================================ */
+        
+        // Unit categories with their icons and units
+        const categories = {
+            length: {
+                name: 'Length',
+                icon: 'ruler',
+                units: {
+                    m: { name: 'Meter', factor: 1 },
+                    km: { name: 'Kilometer', factor: 1000 },
+                    cm: { name: 'Centimeter', factor: 0.01 },
+                    mm: { name: 'Millimeter', factor: 0.001 },
+                    μm: { name: 'Micrometer', factor: 1e-6 },
+                    nm: { name: 'Nanometer', factor: 1e-9 },
+                    mi: { name: 'Mile', factor: 1609.344 },
+                    yd: { name: 'Yard', factor: 0.9144 },
+                    ft: { name: 'Foot', factor: 0.3048 },
+                    in: { name: 'Inch', factor: 0.0254 },
+                    nmi: { name: 'Nautical Mile', factor: 1852 }
+                }
+            },
+            weight: {
+                name: 'Weight',
+                icon: 'scale',
+                units: {
+                    kg: { name: 'Kilogram', factor: 1 },
+                    g: { name: 'Gram', factor: 0.001 },
+                    mg: { name: 'Milligram', factor: 1e-6 },
+                    t: { name: 'Metric Ton', factor: 1000 },
+                    lb: { name: 'Pound', factor: 0.45359237 },
+                    oz: { name: 'Ounce', factor: 0.02834952 },
+                    st: { name: 'Stone', factor: 6.35029318 },
+                    us_ton: { name: 'US Ton', factor: 907.18474 },
+                    uk_ton: { name: 'UK Ton', factor: 1016.0469088 }
+                }
+            },
+            temperature: {
+                name: 'Temperature',
+                icon: 'thermometer',
+                units: {
+                    c: { name: 'Celsius' },
+                    f: { name: 'Fahrenheit' },
+                    k: { name: 'Kelvin' },
+                    r: { name: 'Rankine' }
+                }
+            },
+            volume: {
+                name: 'Volume',
+                icon: 'beaker',
+                units: {
+                    l: { name: 'Liter', factor: 1 },
+                    ml: { name: 'Milliliter', factor: 0.001 },
+                    m3: { name: 'Cubic Meter', factor: 1000 },
+                    cm3: { name: 'Cubic Centimeter', factor: 0.001 },
+                    gal: { name: 'Gallon (US)', factor: 3.78541 },
+                    qt: { name: 'Quart (US)', factor: 0.946353 },
+                    pt: { name: 'Pint (US)', factor: 0.473176 },
+                    cup: { name: 'Cup (US)', factor: 0.236588 },
+                    fl_oz: { name: 'Fluid Ounce (US)', factor: 0.0295735 },
+                    tbsp: { name: 'Tablespoon (US)', factor: 0.0147868 },
+                    tsp: { name: 'Teaspoon (US)', factor: 0.00492892 },
+                    gal_uk: { name: 'Gallon (UK)', factor: 4.54609 },
+                    pt_uk: { name: 'Pint (UK)', factor: 0.568261 }
+                }
+            },
+            area: {
+                name: 'Area',
+                icon: 'square',
+                units: {
+                    m2: { name: 'Square Meter', factor: 1 },
+                    km2: { name: 'Square Kilometer', factor: 1e6 },
+                    cm2: { name: 'Square Centimeter', factor: 0.0001 },
+                    mm2: { name: 'Square Millimeter', factor: 1e-6 },
+                    ha: { name: 'Hectare', factor: 10000 },
+                    ac: { name: 'Acre', factor: 4046.86 },
+                    mi2: { name: 'Square Mile', factor: 2.59e6 },
+                    yd2: { name: 'Square Yard', factor: 0.836127 },
+                    ft2: { name: 'Square Foot', factor: 0.092903 },
+                    in2: { name: 'Square Inch', factor: 0.00064516 }
+                }
+            },
+            speed: {
+                name: 'Speed',
+                icon: 'gauge',
+                units: {
+                    mps: { name: 'Meter/Second', factor: 1 },
+                    kph: { name: 'Kilometer/Hour', factor: 0.277778 },
+                    mph: { name: 'Mile/Hour', factor: 0.44704 },
+                    knot: { name: 'Knot', factor: 0.514444 },
+                    fps: { name: 'Foot/Second', factor: 0.3048 },
+                    mach: { name: 'Mach', factor: 343 }
+                }
+            },
+            time: {
+                name: 'Time',
+                icon: 'clock',
+                units: {
+                    s: { name: 'Second', factor: 1 },
+                    ms: { name: 'Millisecond', factor: 0.001 },
+                    μs: { name: 'Microsecond', factor: 1e-6 },
+                    ns: { name: 'Nanosecond', factor: 1e-9 },
+                    min: { name: 'Minute', factor: 60 },
+                    h: { name: 'Hour', factor: 3600 },
+                    d: { name: 'Day', factor: 86400 },
+                    wk: { name: 'Week', factor: 604800 },
+                    mo: { name: 'Month', factor: 2.628e6 },
+                    y: { name: 'Year', factor: 3.154e7 }
+                }
+            },
+            data: {
+                name: 'Data',
+                icon: 'hard-drive',
+                units: {
+                    b: { name: 'Byte', factor: 1 },
+                    kb: { name: 'Kilobyte', factor: 1024 },
+                    mb: { name: 'Megabyte', factor: 1048576 },
+                    gb: { name: 'Gigabyte', factor: 1073741824 },
+                    tb: { name: 'Terabyte', factor: 1099511627776 },
+                    pb: { name: 'Petabyte', factor: 1.126e15 },
+                    bit: { name: 'Bit', factor: 0.125 },
+                    kbit: { name: 'Kilobit', factor: 128 },
+                    mbit: { name: 'Megabit', factor: 131072 },
+                    gbit: { name: 'Gigabit', factor: 134217728 }
+                }
+            },
+            pressure: {
+                name: 'Pressure',
+                icon: 'activity',
+                units: {
+                    pa: { name: 'Pascal', factor: 1 },
+                    kpa: { name: 'Kilopascal', factor: 1000 },
+                    bar: { name: 'Bar', factor: 100000 },
+                    mbar: { name: 'Millibar', factor: 100 },
+                    psi: { name: 'PSI', factor: 6894.76 },
+                    atm: { name: 'Atmosphere', factor: 101325 },
+                    torr: { name: 'Torr', factor: 133.322 },
+                    mmhg: { name: 'mmHg', factor: 133.322 }
+                }
+            }
+        };
+
+        // State management
+        const state = {
+            category: 'length',
+            fromUnit: null,
+            toUnit: null,
+            inputValue: '',
+            history: [],
+            isDark: false,
+            dropdownOpen: null // 'from', 'to', or null
+        };
+
+        /* ============================================
+           CONVERSION LOGIC
+           ============================================ */
+
+        // Convert value between units
+        function convertValue(value, from, to, category) {
+            if (value === '' || value === null || isNaN(value)) return null;
+            
+            const numValue = parseFloat(value);
+            
+            // Temperature requires special handling
+            if (category === 'temperature') {
+                return convertTemperature(numValue, from, to);
+            }
+            
+            // Standard conversion using factors
+            const cat = categories[category];
+            const fromFactor = cat.units[from].factor;
+            const toFactor = cat.units[to].factor;
+            
+            // Convert to base then to target
+            const baseValue = numValue * fromFactor;
+            return baseValue / toFactor;
+        }
+
+        // Temperature conversion with special formulas
+        function convertTemperature(value, from, to) {
+            if (from === to) return value;
+            
+            // Convert to Celsius first
+            let celsius;
+            switch (from) {
+                case 'c': celsius = value; break;
+                case 'f': celsius = (value - 32) * 5/9; break;
+                case 'k': celsius = value - 273.15; break;
+                case 'r': celsius = (value - 491.67) * 5/9; break;
+            }
+            
+            // Convert from Celsius to target
+            switch (to) {
+                case 'c': return celsius;
+                case 'f': return celsius * 9/5 + 32;
+                case 'k': return celsius + 273.15;
+                case 'r': return (celsius + 273.15) * 9/5;
+            }
+        }
+
+        // Get conversion formula text
+        function getFormula(from, to, category) {
+            if (from === to) return `${categories[category].units[from].name} = ${categories[category].units[to].name}`;
+            
+            if (category === 'temperature') {
+                const formulas = {
+                    'c-f': '°F = (°C × 9/5) + 32',
+                    'c-k': 'K = °C + 273.15',
+                    'c-r': '°R = (°C + 273.15) × 9/5',
+                    'f-c': '°C = (°F - 32) × 5/9',
+                    'f-k': 'K = (°F - 32) × 5/9 + 273.15',
+                    'f-r': '°R = °F + 459.67',
+                    'k-c': '°C = K - 273.15',
+                    'k-f': '°F = (K - 273.15) × 9/5 + 32',
+                    'k-r': '°R = K × 9/5',
+                    'r-c': '°C = (°R - 491.67) × 5/9',
+                    'r-f': '°F = °R - 459.67',
+                    'r-k': 'K = °R × 5/9'
+                };
+                return formulas[`${from}-${to}`] || 'Complex conversion';
+            }
+            
+            const cat = categories[category];
+            const fromFactor = cat.units[from].factor;
+            const toFactor = cat.units[to].factor;
+            const ratio = fromFactor / toFactor;
+            
+            // Format the ratio nicely
+            let ratioText;
+            if (ratio >= 1000 || ratio <= 0.001) {
+                ratioText = ratio.toExponential(3);
+            } else if (ratio === Math.floor(ratio)) {
+                ratioText = ratio.toString();
+            } else {
+                ratioText = ratio.toPrecision(4);
+            }
+            
+            return `1 ${cat.units[from].name} = ${ratioText} ${cat.units[to].name}`;
+        }
+
+        // Format number for display
+        function formatNumber(num) {
+            if (num === null || isNaN(num)) return '—';
+            
+            // Use scientific notation for very large or small numbers
+            if (Math.abs(num) >= 1e12 || (Math.abs(num) < 0.001 && num !== 0)) {
+                return num.toExponential(6);
+            }
+            
+            // Format regular numbers with appropriate precision
+            if (Number.isInteger(num)) {
+                return num.toLocaleString('en-US');
+            }
+            
+            const formatted = num.toLocaleString('en-US', {
+                maximumFractionDigits: 10,
+                minimumFractionDigits: 0
+            });
+            
+            return formatted;
+        }
+
+        /* ============================================
+           UI RENDERING
+           ============================================ */
+
+        // Initialize the app
+        function init() {
+            renderCategories();
+            loadCategory('length');
+            setupEventListeners();
+            lucide.createIcons();
+        }
+
+        // Render category buttons
+        function renderCategories() {
+            const grid = document.getElementById('categoryGrid');
+            grid.innerHTML = Object.entries(categories).map(([key, cat]) => `
+                <button class="category-btn p-3 rounded-xl border-2 border-transparent transition-all-smooth flex flex-col items-center gap-2 ${key === state.category ? 'active text-white shadow-lg' : 'text-secondary-dark'}" data-category="${key}">
+                    <i data-lucide="${cat.icon}" class="w-5 h-5"></i>
+                    <span class="text-xs font-medium">${cat.name}</span>
+                </button>
+            `).join('');
+            
+            lucide.createIcons();
+        }
+
+        // Load a category
+        function loadCategory(categoryKey) {
+            state.category = categoryKey;
+            state.fromUnit = Object.keys(categories[categoryKey].units)[0];
+            state.toUnit = Object.keys(categories[categoryKey].units)[1] || state.fromUnit;
+            
+            // Update category selection UI
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                const isActive = btn.dataset.category === categoryKey;
+                btn.classList.toggle('active', isActive);
+                btn.classList.toggle('text-white', isActive);
+                btn.classList.toggle('shadow-lg', isActive);
+                btn.classList.toggle('text-secondary-dark', !isActive);
+            });
+            
+            updateUnitButtons();
+            performConversion();
+        }
+
+        // Update unit button text
+        function updateUnitButtons() {
+            const cat = categories[state.category];
+            document.getElementById('fromUnitText').textContent = cat.units[state.fromUnit].name;
+            document.getElementById('toUnitText').textContent = cat.units[state.toUnit].name;
+        }
+
+        // Render unit dropdown list
+        function renderUnitList(searchTerm = '') {
+            const cat = categories[state.category];
+            const unitEntries = Object.entries(cat.units);
+            
+            const filterUnits = (isFrom) => {
+                return unitEntries.filter(([key, unit]) => {
+                    const matchSearch = unit.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+                                       key.toLowerCase().includes(searchTerm.toLowerCase());
+                    return matchSearch;
+                });
+            };
+            
+            const createListHTML = (units, isFrom) => {
+                if (units.length === 0) {
+                    return '<div class="p-3 text-sm text-secondary-dark text-center">No units found</div>';
+                }
+                
+                return units.map(([key, unit]) => {
+                    const isSelected = isFrom ? key === state.fromUnit : key === state.toUnit;
+                    return `
+                        <button class="w-full px-3 py-2 rounded-lg text-left text-sm transition-all-smooth hover:bg-indigo-500/10 ${isSelected ? 'bg-indigo-500/20 text-indigo-500 font-medium' : 'text-primary-dark'}" 
+                                data-unit="${key}" data-is-from="${isFrom}">
+                            ${unit.name}
+                        </button>
+                    `;
+                }).join('');
+            };
+            
+            const fromSearch = document.getElementById('fromSearch').value;
+            const toSearch = document.getElementById('toSearch').value;
+            
+            document.getElementById('fromUnitList').innerHTML = createListHTML(filterUnits(true), true);
+            document.getElementById('toUnitList').innerHTML = createListHTML(filterUnits(false), false);
+        }
+
+        // Perform conversion and update UI
+        function performConversion() {
+            const result = convertValue(state.inputValue, state.fromUnit, state.toUnit, state.category);
+            
+            const resultEl = document.getElementById('resultValue');
+            resultEl.textContent = formatNumber(result);
+            resultEl.classList.remove('result-updating');
+            void resultEl.offsetWidth; // Trigger reflow
+            resultEl.classList.add('result-updating');
+            
+            // Show formula
+            const formulaEl = document.getElementById('formulaDisplay');
+            const formulaText = document.getElementById('formulaText');
+            
+            if (state.fromUnit && state.toUnit && state.inputValue) {
+                formulaEl.classList.remove('hidden');
+                formulaText.textContent = getFormula(state.fromUnit, state.toUnit, state.category);
+            } else {
+                formulaEl.classList.add('hidden');
+            }
+            
+            // Enable/disable copy button
+            const copyBtn = document.getElementById('copyBtn');
+            copyBtn.style.opacity = result !== null ? '1' : '0.5';
+            
+            // Add to history if valid conversion
+            if (result !== null && state.inputValue && !state.history.find(h => 
+                h.from === state.fromUnit && 
+                h.to === state.toUnit && 
+                h.value === state.inputValue &&
+                h.category === state.category
+            )) {
+                addToHistory();
+            }
+        }
+
+        // Add conversion to history
+        function addToHistory() {
+            const cat = categories[state.category];
+            const entry = {
+                category: state.category,
+                from: state.fromUnit,
+                to: state.toUnit,
+                fromName: cat.units[state.fromUnit].name,
+                toName: cat.units[state.toUnit].name,
+                value: state.inputValue,
+                result: convertValue(state.inputValue, state.fromUnit, state.toUnit, state.category),
+                timestamp: Date.now()
+            };
+            
+            state.history.unshift(entry);
+            if (state.history.length > 5) {
+                state.history.pop();
+            }
+            
+            renderHistory();
+        }
+
+        // Render history list
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            
+            if (state.history.length === 0) {
+                list.innerHTML = '<p class="text-secondary-dark text-sm text-center py-4">No conversions yet</p>';
+                return;
+            }
+            
+            list.innerHTML = state.history.map((entry, index) => `
+                <button class="history-item w-full p-3 rounded-xl border text-left transition-all-smooth hover:border-indigo-500/50 group" data-index="${index}">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-2 text-sm text-secondary-dark">
+                            <span class="font-medium text-primary-dark">${entry.value} ${entry.fromName}</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            <span class="font-semibold text-indigo-500">${formatNumber(entry.result)} ${entry.toName}</span>
+                        </div>
+                        <span class="text-xs text-secondary-dark opacity-0 group-hover:opacity-100 transition-opacity">Restore</span>
+                    </div>
+                </button>
+            `).join('');
+            
+            lucide.createIcons();
+        }
+
+        // Show toast notification
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.remove('translate-x-full', 'opacity-0');
+            toast.classList.add('toast-enter');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-x-full', 'opacity-0');
+                toast.classList.remove('toast-enter');
+            }, 2000);
+        }
+
+        // Toggle dropdown visibility
+        function toggleDropdown(dropdown) {
+            const fromDropdown = document.getElementById('fromDropdown');
+            const toDropdown = document.getElementById('toDropdown');
+            
+            if (dropdown === 'from') {
+                fromDropdown.classList.toggle('hidden');
+                toDropdown.classList.add('hidden');
+                if (!fromDropdown.classList.contains('hidden')) {
+                    fromDropdown.classList.add('dropdown-enter');
+                    document.getElementById('fromSearch').focus();
+                }
+                state.dropdownOpen = fromDropdown.classList.contains('hidden') ? null : 'from';
+            } else if (dropdown === 'to') {
+                toDropdown.classList.toggle('hidden');
+                fromDropdown.classList.add('hidden');
+                if (!toDropdown.classList.contains('hidden')) {
+                    toDropdown.classList.add('dropdown-enter');
+                    document.getElementById('toSearch').focus();
+                }
+                state.dropdownOpen = toDropdown.classList.contains('hidden') ? null : 'to';
+            } else {
+                fromDropdown.classList.add('hidden');
+                toDropdown.classList.add('hidden');
+                state.dropdownOpen = null;
+            }
+        }
+
+        // Swap units
+        function swapUnits() {
+            const temp = state.fromUnit;
+            state.fromUnit = state.toUnit;
+            state.toUnit = temp;
+            
+            // Animate swap button
+            const swapBtn = document.getElementById('swapBtn');
+            swapBtn.classList.add('swap-animating');
+            setTimeout(() => swapBtn.classList.remove('swap-animating'), 300);
+            
+            updateUnitButtons();
+            performConversion();
+        }
+
+        // Toggle theme
+        function toggleTheme() {
+            state.isDark = !state.isDark;
+            document.body.classList.toggle('dark', state.isDark);
+            lucide.createIcons();
+        }
+
+        /* ============================================
+           EVENT HANDLERS
+           ============================================ */
+
+        function setupEventListeners() {
+            // Category selection
+            document.getElementById('categoryGrid').addEventListener('click', (e) => {
+                const btn = e.target.closest('.category-btn');
+                if (btn) {
+                    loadCategory(btn.dataset.category);
+                }
+            });
+
+            // Input value changes
+            document.getElementById('inputValue').addEventListener('input', (e) => {
+                state.inputValue = e.target.value;
+                performConversion();
+            });
+
+            // From unit dropdown
+            document.getElementById('fromUnitBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                renderUnitList();
+                toggleDropdown('from');
+            });
+
+            // To unit dropdown
+            document.getElementById('toUnitBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                renderUnitList();
+                toggleDropdown('to');
+            });
+
+            // Close dropdowns when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.dropdown-menu') && !e.target.closest('#fromUnitBtn') && !e.target.closest('#toUnitBtn')) {
+                    toggleDropdown(null);
+                }
+            });
+
+            // Search in dropdowns
+            document.getElementById('fromSearch').addEventListener('input', (e) => {
+                renderUnitList(e.target.value);
+            });
+
+            document.getElementById('toSearch').addEventListener('input', (e) => {
+                renderUnitList(e.target.value);
+            });
+
+            // Unit selection from dropdown
+            document.getElementById('fromUnitList').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-unit]');
+                if (btn) {
+                    state.fromUnit = btn.dataset.unit;
+                    updateUnitButtons();
+                    performConversion();
+                    toggleDropdown(null);
+                }
+            });
+
+            document.getElementById('toUnitList').addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-unit]');
+                if (btn) {
+                    state.toUnit = btn.dataset.unit;
+                    updateUnitButtons();
+                    performConversion();
+                    toggleDropdown(null);
+                }
+            });
+
+            // Swap button
+            document.getElementById('swapBtn').addEventListener('click', swapUnits);
+
+            // Copy button
+            document.getElementById('copyBtn').addEventListener('click', () => {
+                const result = document.getElementById('resultValue').textContent;
+                if (result && result !== '—') {
+                    navigator.clipboard.writeText(result).then(() => {
+                        showToast('Copied to clipboard!');
+                    });
+                }
+            });
+
+            // History item click
+            document.getElementById('historyList').addEventListener('click', (e) => {
+                const btn = e.target.closest('.history-item');
+                if (btn) {
+                    const index = parseInt(btn.dataset.index);
+                    const entry = state.history[index];
+                    
+                    if (entry.category !== state.category) {
+                        loadCategory(entry.category);
+                    }
+                    
+                    state.fromUnit = entry.from;
+                    state.toUnit = entry.to;
+                    state.inputValue = entry.value;
+                    
+                    document.getElementById('inputValue').value = entry.value;
+                    updateUnitButtons();
+                    performConversion();
+                }
+            });
+
+            // Theme toggle
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                // Enter key swaps focus or triggers swap
+                if (e.key === 'Enter') {
+                    if (document.activeElement === document.getElementById('inputValue')) {
+                        document.getElementById('fromUnitBtn').focus();
+                    } else if (document.activeElement === document.getElementById('fromUnitBtn') || 
+                               document.activeElement === document.getElementById('fromSearch')) {
+                        toggleDropdown(null);
+                        document.getElementById('toUnitBtn').focus();
+                    } else if (document.activeElement === document.getElementById('toUnitBtn') || 
+                               document.activeElement === document.getElementById('toSearch')) {
+                        toggleDropdown(null);
+                        swapUnits();
+                        document.getElementById('inputValue').focus();
+                    } else {
+                        swapUnits();
+                    }
+                }
+                
+                // Escape closes dropdowns
+                if (e.key === 'Escape') {
+                    toggleDropdown(null);
+                }
+            });
+        }
+
+        // Start the app
+        init();
+    </script>
+</body>
+</html>
